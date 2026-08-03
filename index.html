@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inversión en ferias y cenas en Madrid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFFFFF; --ink:#191817; --soft:#6A6761; --faint:#A5A199;
+  --rule:#EAE7E2; --rule-2:#F5F3EF;
+  --sage:#EDF3EE;  --sage-ink:#3D6B4E;
+  --blush:#FBEDEA; --blush-ink:#A65649;
+  --sand:#FAF4E6;  --sand-ink:#8A7038;
+  --sky:#EDF1F8;   --sky-ink:#42618C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);
+  font-family:'Schibsted Grotesk',sans-serif;font-size:15px;line-height:1.6;
+  padding:0 28px 120px}
+.wrap{max-width:940px;margin:0 auto}
+.r{opacity:0;transform:translateY(10px);animation:up .6s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+@keyframes grow{to{width:var(--w)}}
+@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:1;transform:none}}
+
+/* ---------- barra de edición ---------- */
+#bar{position:fixed;right:20px;bottom:20px;z-index:900;display:flex;gap:8px;align-items:center;
+  background:var(--ink);color:#fff;padding:8px 8px 8px 16px;border-radius:100px;
+  box-shadow:0 6px 24px rgba(0,0,0,.16);font-size:13px}
+#bar .st{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;opacity:.65;margin-right:4px}
+#bar button{font-family:'Schibsted Grotesk',sans-serif;font-size:13px;font-weight:500;
+  border:0;border-radius:100px;padding:8px 16px;cursor:pointer;transition:.15s}
+#tg{background:#fff;color:var(--ink)} #tg.on{background:var(--sage-ink);color:#fff}
+#dl{background:rgba(255,255,255,.14);color:#fff}
+#dl:hover,#tg:hover{opacity:.85}
+body.editing #doc{background:#FCFCFA;outline:1px dashed var(--rule);outline-offset:22px}
+body.editing [contenteditable]:focus{background:var(--sand);outline:none;border-radius:2px}
+.hint{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--faint);border:1px dashed var(--rule);padding:9px 14px;border-radius:3px;
+  margin-top:26px;display:inline-block}
+@media print{#bar,.hint{display:none}}
+
+/* ---------- tipografía ---------- */
+.eyebrow{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--faint)}
+header{padding:70px 0 30px}
+header .eyebrow{margin-bottom:26px;display:flex;gap:26px;flex-wrap:wrap}
+h1{font-weight:500;font-size:clamp(34px,4.9vw,54px);line-height:1.06;
+  letter-spacing:-.035em;max-width:19ch}
+.dek{margin-top:22px;font-size:16.5px;color:var(--soft);max-width:64ch;font-weight:300}
+section{padding-top:66px;position:relative;z-index:1}
+section.raised{z-index:600}
+h2{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink);font-weight:400;padding-bottom:11px;border-bottom:1px solid var(--ink);
+  margin-bottom:30px;display:flex;justify-content:space-between;align-items:baseline;gap:20px}
+h2 i{font-style:normal;color:var(--faint);letter-spacing:.09em}
+
+/* ---------- tooltip compartido ---------- */
+.hasTip{position:relative;cursor:help}
+.hasTip:hover,.hasTip.open{z-index:500}
+.tip{position:absolute;left:0;top:calc(100% + 10px);z-index:500;
+  width:320px;max-width:min(320px,86vw);
+  background:var(--ink);color:#fff;border-radius:6px;padding:16px 18px;
+  box-shadow:0 14px 40px rgba(0,0,0,.22),0 0 0 4px rgba(255,255,255,.9);
+  opacity:0;visibility:hidden;transform:translateY(-4px);transition:.16s;text-align:left}
+.tip:before{content:'';position:absolute;top:-6px;left:24px;width:12px;height:12px;
+  background:var(--ink);transform:rotate(45deg)}
+.tipR .tip{left:auto;right:0}
+.tipR .tip:before{left:auto;right:24px}
+.hasTip:hover .tip,.hasTip.open .tip{opacity:1;visibility:visible;transform:none}
+.tip b{display:block;font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;opacity:.5;margin-bottom:10px}
+.tip ul{list-style:none}
+.tip li{font-size:13px;line-height:1.5;font-weight:300;padding-left:14px;position:relative;
+  margin-bottom:7px;color:rgba(255,255,255,.9)}
+.tip li:last-child{margin-bottom:0}
+.tip li:before{content:'';position:absolute;left:0;top:8px;width:4px;height:4px;
+  border-radius:50%;background:rgba(255,255,255,.4)}
+.tip li strong{font-weight:600;color:#fff}
+.tip .eq{font-family:'DM Mono',monospace;font-size:12.5px;background:rgba(255,255,255,.1);
+  padding:7px 10px;border-radius:3px;margin-top:11px;display:block;letter-spacing:.02em}
+@media (max-width:860px){
+  .tip{position:static;width:auto;max-width:none;margin-top:14px;display:none;
+    box-shadow:none;opacity:1;visibility:visible;transform:none}
+  .tip:before{display:none}
+  .hasTip.open .tip{display:block}
+  .hasTip:hover .tip{display:none}
+  .hasTip.open:hover .tip{display:block}
+}
+.q{width:15px;height:15px;border-radius:50%;border:1px solid currentColor;opacity:.38;
+  font-size:9.5px;line-height:13px;text-align:center;flex:none;font-family:'Schibsted Grotesk';
+  font-weight:600;transition:.15s}
+.hasTip:hover .q,.hasTip.open .q{opacity:1}
+
+/* ---------- desglose ---------- */
+.block{margin-bottom:34px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;
+  padding-bottom:9px;border-bottom:1px solid var(--rule);margin-bottom:2px}
+.bhead h3{font-weight:600;font-size:20px;letter-spacing:-.02em}
+.bhead .amt{font-family:'DM Mono',monospace;font-size:21px;font-variant-numeric:tabular-nums}
+.bhead .note{font-size:12.5px;color:var(--faint);font-weight:300}
+.li{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:baseline;
+  padding:8px 0;border-bottom:1px solid var(--rule-2)}
+.li .d{font-size:14px;color:var(--soft);font-weight:300}
+.li .d b{font-weight:600;color:var(--ink)}
+.li .v{font-family:'DM Mono',monospace;font-size:14px;font-variant-numeric:tabular-nums}
+.sub{display:grid;grid-template-columns:1fr auto;gap:20px;padding:9px 0 4px;font-size:11.5px;
+  letter-spacing:.13em;text-transform:uppercase;font-family:'DM Mono',monospace;color:var(--faint)}
+.sub .v{color:var(--soft)}
+.totals{margin-top:6px;border-top:1px solid var(--ink);padding-top:14px}
+.trow{display:grid;grid-template-columns:1fr auto;gap:20px;padding:5px 0;align-items:baseline}
+.trow .d{font-size:14px;color:var(--soft);font-weight:300}
+.trow .v{font-family:'DM Mono',monospace;font-size:15px;font-variant-numeric:tabular-nums}
+.trow.grand{margin-top:10px;padding-top:14px;border-top:1px solid var(--rule)}
+.trow.grand .d{font-size:22px;color:var(--ink);font-weight:600;letter-spacing:-.02em}
+.trow.grand .v{font-size:34px;letter-spacing:-.03em}
+.trow.grand .v small{display:block;font-family:'Schibsted Grotesk';font-size:12px;color:var(--faint);
+  text-align:right;font-weight:300;letter-spacing:0;margin-top:2px}
+
+/* ---------- fichas ---------- */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{padding:22px 20px 18px;border-radius:4px}
+.card.a{background:var(--sky);color:var(--sky-ink)}
+.card.b{background:var(--sage);color:var(--sage-ink)}
+.card.c{background:var(--sand);color:var(--sand-ink)}
+.card.d{background:var(--blush);color:var(--blush-ink)}
+.card .lab{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;opacity:.74;display:flex;justify-content:space-between;
+  align-items:flex-start;gap:8px;min-height:26px}
+.card .fig{font-family:'DM Mono',monospace;font-size:clamp(24px,3vw,32px);
+  letter-spacing:-.03em;margin-top:10px;font-variant-numeric:tabular-nums}
+.card .sub2{font-size:12.5px;margin-top:8px;line-height:1.4;opacity:.82;font-weight:300}
+
+/* ---------- veredicto ---------- */
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.v2{border:1px solid var(--rule);border-radius:4px;padding:24px 22px}
+.v2.yes{border-top:3px solid var(--sage-ink)}
+.v2.no{border-top:3px solid var(--blush-ink)}
+.v2.all{border-top:3px solid var(--sky-ink);background:var(--sky)}
+.v2 .tagrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.v2 .tag{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.15em;
+  text-transform:uppercase;padding:3px 9px;border-radius:2px;display:inline-block}
+.v2.yes .tag{background:var(--sage);color:var(--sage-ink)}
+.v2.no .tag{background:var(--blush);color:var(--blush-ink)}
+.v2.all .tag{background:#fff;color:var(--sky-ink)}
+.v2 h3{font-weight:600;font-size:21px;letter-spacing:-.025em;margin-top:14px}
+.v2 .big{font-family:'DM Mono',monospace;font-size:40px;font-weight:300;margin:12px 0 2px;
+  letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.v2.yes .big{color:var(--sage-ink)}
+.v2.no .big{color:var(--blush-ink)}
+.v2.all .big{color:var(--sky-ink)}
+.v2 .u{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--faint);line-height:1.4}
+.v2 .brk{margin-top:16px;padding-top:13px;border-top:1px dashed var(--rule);
+  font-family:'DM Mono',monospace;font-size:11.5px;color:var(--soft);
+  display:flex;justify-content:space-between;gap:10px}
+.v2 p{font-size:13.5px;color:var(--soft);margin-top:14px;font-weight:300}
+.v2.all p{color:var(--sky-ink);opacity:.88}
+
+/* ---------- comparativos simples ---------- */
+.vs3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.vc{border-radius:6px;padding:22px 20px 20px;background:var(--rule-2)}
+.vc.win{background:var(--sage)} .vc.lose{background:var(--blush)}
+.vc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+  margin-bottom:18px}
+.vc .top h3{font-size:15.5px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+.vc.win .top h3{color:var(--sage-ink)} .vc.lose .top h3{color:var(--blush-ink)}
+.vc .badge{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.13em;
+  text-transform:uppercase;padding:3px 8px;border-radius:2px;background:#fff;white-space:nowrap}
+.vc.win .badge{color:var(--sage-ink)} .vc.lose .badge{color:var(--blush-ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(0,0,0,.07);
+  border-radius:4px;overflow:hidden}
+.col{background:#fff;padding:14px 13px}
+.col .who{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--faint);min-height:24px;line-height:1.3}
+.col .n{font-family:'DM Mono',monospace;font-size:27px;letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;margin-top:8px;line-height:1}
+.vc.win .col.mine .n{color:var(--sage-ink)}
+.vc.lose .col.mine .n{color:var(--ink)}
+.vc.lose .col.alt .n{color:var(--blush-ink)}
+.col .nl{font-size:10.5px;color:var(--faint);margin-top:5px;font-weight:300;line-height:1.35}
+.col .row2{margin-top:11px;padding-top:9px;border-top:1px solid var(--rule-2);
+  font-family:'DM Mono',monospace;font-size:11.5px;color:var(--soft);
+  display:flex;justify-content:space-between;gap:6px}
+.col .row2 em{font-style:normal;color:var(--faint)}
+
+/* ---------- barras ---------- */
+.meter{border:1px solid var(--rule);border-radius:4px;padding:22px}
+.mrow{margin-bottom:18px} .mrow:last-child{margin-bottom:0}
+.mtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:12px}
+.mtop b{font-size:13.5px;font-weight:600}
+.mtop span{font-family:'DM Mono',monospace;font-size:12.5px;color:var(--soft);white-space:nowrap}
+.track{height:22px;background:var(--rule-2);border-radius:2px;overflow:hidden;position:relative}
+.track i{position:absolute;left:0;top:0;bottom:0;width:0;
+  animation:grow 1.1s cubic-bezier(.2,.8,.3,1) forwards;background:var(--sky-ink);opacity:.72}
+.track i.rest{background:var(--sand-ink);opacity:.45;left:auto;right:0}
+@media (prefers-reduced-motion:reduce){.track i,.tr2 i{animation:none;width:var(--w)}}
+
+.two{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:start}
+.note-p{font-size:14.5px;color:var(--soft);font-weight:300}
+.note-p + .note-p{margin-top:14px}
+.note-p strong{color:var(--ink);font-weight:600}
+.pull{font-size:24px;line-height:1.4;font-weight:400;letter-spacing:-.02em;
+  padding:22px 26px;background:var(--sand);color:var(--sand-ink);border-radius:4px}
+.pull b{font-weight:700}
+.callout{background:var(--sage);color:var(--sage-ink);padding:22px 26px;border-radius:4px;margin-top:22px}
+.callout b{font-size:18px;font-weight:600;display:block;margin-bottom:6px;letter-spacing:-.02em}
+.callout span{font-size:14px;font-weight:300;opacity:.92}
+
+/* ---------- otras fuentes ---------- */
+.srcs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.src{background:var(--rule-2);border-radius:4px;padding:13px 15px;font-size:13px;font-weight:500}
+.src small{display:block;font-size:11.5px;color:var(--faint);font-weight:300;margin-top:2px}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:12px;text-align:right;border-bottom:1px solid var(--rule);font-size:14px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--faint);font-weight:400;border-bottom:1px solid var(--ink)}
+tbody td:not(:first-child){font-family:'DM Mono',monospace}
+td small{display:block;font-size:11.5px;color:var(--faint);font-weight:300;margin-top:1px}
+.up{color:var(--sage-ink)} .dn{color:var(--blush-ink)}
+tr.mark td{background:var(--sand)}
+tr.ours td{font-weight:600}
+tr.ours td:first-child:before{content:'▸ ';color:var(--faint)}
+
+.flags{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.flag{background:var(--sand);color:var(--sand-ink);padding:16px 18px;border-radius:4px}
+.flag b{display:block;font-size:13.5px;margin-bottom:3px;font-weight:600}
+.flag span{font-size:13px;opacity:.86;font-weight:300}
+
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--rule);
+  font-family:'DM Mono',monospace;font-size:10.5px;color:var(--faint);
+  display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;letter-spacing:.04em}
+
+@media (max-width:860px){
+  .cards,.verdicts,.vs3,.two,.flags,.srcs{grid-template-columns:1fr}
+  table{font-size:13px} th,td{padding:10px 7px}
+}
+@media print{
+  body{padding:0}
+  .r{animation:none;opacity:1;transform:none}
+  .track i{animation:none;width:var(--w)}
+  .tip{position:static;display:block;opacity:1;visibility:visible;background:var(--rule-2);
+    color:var(--ink);box-shadow:none;margin-top:12px;width:auto}
+  .tip:before{display:none}
+  .tip li{color:var(--soft)} .tip li strong{color:var(--ink)}
+  .tip .eq{background:#fff}
+  section{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <span class="st" id="stat">Solo lectura</span>
+  <button id="tg">Editar</button>
+  <button id="dl">Descargar con mis cambios</button>
+</div>
+
+<div class="wrap" id="doc">
+
+<header class="r">
+  <div class="eyebrow"><span>Genomawork</span><span>HR Expo Madrid · 18-19 nov 2026</span><span>3 ago 2026</span></div>
+  <h1>Inversión en ferias y cenas en Madrid</h1>
+  <p class="dek">Escenario base con 3 cenas y el ticket de venta promedio de 560 USD/mes por
+  cliente. Comparado contra las tres alternativas de invertir en otras fuentes: Google Ads,
+  agencia outbound y LinkedIn.</p>
+  <div class="hint">Pasa el mouse por las tarjetas para ver de dónde sale cada número · «Editar» para cambiar el texto</div>
+</header>
+
+<section class="r" style="animation-delay:.05s">
+  <h2>Desglose de la inversión <i>euros, neto salvo indicación</i></h2>
+
+  <div class="block">
+    <div class="bhead">
+      <div><h3>Feria</h3><div class="note">Stand 2A41, modular en esquina, 15,75 m²</div></div>
+      <div class="amt">13.695</div>
+    </div>
+    <div class="li"><div class="d"><b>Espacio y stand modular</b> · 15,75 m² × 496 €/m²</div><div class="v">7.812</div></div>
+    <div class="li"><div class="d"><b>Decoración y gráfica IFEMA</b> · estimado, no incluida en el stand</div><div class="v">2.299</div></div>
+    <div class="li"><div class="d"><b>Activaciones y dinámicas</b> · pantalla, comida, juego, merch</div><div class="v">3.000</div></div>
+    <div class="li"><div class="d"><b>App de captura de datos</b> · ilimitada, obligatoria</div><div class="v">279</div></div>
+    <div class="li"><div class="d"><b>Seguro de participación</b> · obligatorio</div><div class="v">160</div></div>
+    <div class="li"><div class="d"><b>Anuncio destacado</b> · guía online de expositores</div><div class="v">145</div></div>
+  </div>
+
+  <div class="block">
+    <div class="bhead">
+      <div><h3>Cenas privadas</h3><div class="note">15 invitados cada una · fee cerrado, todo incluido</div></div>
+      <div class="amt">12.000</div>
+    </div>
+    <div class="li"><div class="d"><b>Cena 1</b> · martes 17, víspera de la feria</div><div class="v">4.000</div></div>
+    <div class="li"><div class="d"><b>Cena 2</b> · miércoles 18, primera noche de feria</div><div class="v">4.000</div></div>
+    <div class="li"><div class="d"><b>Cena 3</b> · jueves 19, segunda noche de feria</div><div class="v">4.000</div></div>
+  </div>
+
+  <div class="block">
+    <div class="bhead">
+      <div><h3>Viajes</h3><div class="note">4 personas</div></div>
+      <div class="amt">6.660</div>
+    </div>
+    <div class="sub"><div>Desde Chile · 2 personas · 2.460 € cada una</div><div class="v">4.920</div></div>
+    <div class="li"><div class="d">Vuelo SCL–MAD ida y vuelta, económica</div><div class="v">1.050</div></div>
+    <div class="li"><div class="d">Hotel · 5 noches × 140 €</div><div class="v">700</div></div>
+    <div class="li"><div class="d">Viáticos · 6 días × 75 €</div><div class="v">450</div></div>
+    <div class="li"><div class="d">Traslados</div><div class="v">95</div></div>
+    <div class="li"><div class="d">Seguro, datos, equipaje y ETIAS</div><div class="v">165</div></div>
+    <div class="sub" style="margin-top:14px"><div>Desde Barcelona · 2 personas · 870 € cada una</div><div class="v">1.740</div></div>
+    <div class="li"><div class="d">Tren AVE ida y vuelta</div><div class="v">110</div></div>
+    <div class="li"><div class="d">Hotel · 3 noches × 140 €</div><div class="v">420</div></div>
+    <div class="li"><div class="d">Viáticos · 4 días × 75 €</div><div class="v">300</div></div>
+    <div class="li"><div class="d">Traslados</div><div class="v">40</div></div>
+  </div>
+
+  <div class="totals">
+    <div class="trow"><div class="d">Total neto</div><div class="v">32.355</div></div>
+    <div class="trow"><div class="d">IVA 21 % sobre feria y cenas · tratado como costo real</div><div class="v">5.396</div></div>
+    <div class="trow grand"><div class="d">Inversión total</div>
+      <div class="v">37.751 €<small>≈ 37,8 M CLP · con 2 cenas: 32.911 €</small></div></div>
+  </div>
+</section>
+
+<section class="r" style="animation-delay:.1s">
+  <div class="cards">
+
+    <div class="card a hasTip">
+      <div class="lab"><span>Inversión total</span><span class="q">?</span></div>
+      <div class="fig">37.751 €</div>
+      <div class="sub2">Con IVA. Con 2 cenas: 32.911 €</div>
+      <div class="tip"><b>De dónde sale</b><ul>
+        <li>Feria <strong>13.695 €</strong> + cenas <strong>12.000 €</strong> + viajes <strong>6.660 €</strong></li>
+        <li>Eso da 32.355 € netos</li>
+        <li>Más 21 % de IVA sobre feria y cenas: <strong>5.396 €</strong>. No lo recuperamos porque la empresa es chilena</li>
+        <li>Los viajes ya traen sus impuestos incluidos</li>
+        <span class="eq">32.355 + 5.396 = 37.751 €</span>
+      </ul></div>
+    </div>
+
+    <div class="card b hasTip">
+      <div class="lab"><span>Leads calificados</span><span class="q">?</span></div>
+      <div class="fig">60</div>
+      <div class="sub2">22,5 de la feria + 37,5 de las cenas</div>
+      <div class="tip"><b>Qué es y cómo sale</b><ul>
+        <li>Un contacto que <strong>sirve de verdad</strong>: empresa de más de 200 personas, decide o influye en la compra, tiene necesidad real y hay chance concreta de venderle</li>
+        <li>Feria: esperamos 150 conversaciones en el stand y que <strong>15 %</strong> pase el filtro</li>
+        <li>Cenas: 15 invitados por cena, <strong>83 %</strong> pasa el filtro porque la agencia los elige uno a uno</li>
+        <span class="eq">150 × 15 % = 22,5<br>15 × 83 % × 3 cenas = 37,5</span>
+      </ul></div>
+    </div>
+
+    <div class="card c hasTip tipR">
+      <div class="lab"><span>Costo por lead calificado</span><span class="q">?</span></div>
+      <div class="fig">629 €</div>
+      <div class="sub2">Benchmark España: 550 a 800 €</div>
+      <div class="tip"><b>Cómo se calcula</b><ul>
+        <li>Toda la plata dividida por los contactos buenos que esperamos</li>
+        <li>Sirve para comparar: <strong>conseguir ese mismo contacto por otro camino cuesta entre 550 y 800 €</strong> en España</li>
+        <li>Mientras más bajo, mejor. Estamos dentro del rango</li>
+        <span class="eq">37.751 € ÷ 60 = 629 €</span>
+      </ul></div>
+    </div>
+
+    <div class="card d hasTip tipR">
+      <div class="lab"><span>Payback</span><span class="q">?</span></div>
+      <div class="fig">21 meses</div>
+      <div class="sub2">Mediana de mercado: 16 meses</div>
+      <div class="tip"><b>Cuánto tarda en volver la plata</b><ul>
+        <li>De los 60 contactos buenos esperamos cerrar <strong>3,6 clientes</strong></li>
+        <li>Entonces cada cliente nos costó 37.751 ÷ 3,6 = <strong>10.400 €</strong></li>
+        <li>Cada cliente paga <strong>5.869 € al año</strong> (560 USD al mes)</li>
+        <li>Lo normal en el mercado son 16 meses. Vamos 5 más lentos: aceptable, no ideal</li>
+        <span class="eq">10.400 ÷ 5.869 × 12 = 21 meses</span>
+      </ul></div>
+    </div>
+
+  </div>
+</section>
+
+<section class="r" style="animation-delay:.15s">
+  <h2>Dónde está el retorno <i>pasa el mouse por cada tarjeta</i></h2>
+  <div class="verdicts">
+
+    <div class="v2 yes hasTip">
+      <div class="tagrow"><span class="tag">Lo más eficiente</span><span class="q">?</span></div>
+      <h3>Las cenas</h3>
+      <div class="big">387 €</div>
+      <div class="u">por lead calificado</div>
+      <div class="brk"><span>14.520 € con IVA</span><span>37,5 leads</span></div>
+      <p>Bajo el benchmark de mercado. Riesgo de ejecución bajo: la agencia hace la convocatoria
+      y ya lleva 28 cenas hechas.</p>
+      <div class="tip"><b>De dónde sale el 387</b><ul>
+        <li>Las 3 cenas cuestan <strong>12.000 €</strong>, más 21 % de IVA = 14.520 €</li>
+        <li>15 invitados por cena × 83 % que pasa el filtro = 12,5 buenos por cena</li>
+        <li>12,5 × 3 cenas = <strong>37,5 contactos buenos</strong></li>
+        <li>No se les carga viaje: el viaje ya lo paga la feria</li>
+        <span class="eq">14.520 ÷ 37,5 = 387 €</span>
+      </ul></div>
+    </div>
+
+    <div class="v2 no hasTip">
+      <div class="tagrow"><span class="tag">No se paga sola</span><span class="q">?</span></div>
+      <h3>La feria</h3>
+      <div class="big">1.032 €</div>
+      <div class="u">por lead calificado, con el viaje</div>
+      <div class="brk"><span>23.231 € con IVA</span><span>22,5 leads</span></div>
+      <p>Sobre el benchmark si se mira aislada. Pero aporta lo que no se mide en leads: marca,
+      prueba de concepto en España y prensa con Good Rebels.</p>
+      <div class="tip"><b>De dónde sale el 1.032</b><ul>
+        <li>La feria cuesta <strong>13.695 €</strong>, más 21 % de IVA = 16.571 €</li>
+        <li>Se le carga <strong>todo el viaje</strong> de las 4 personas: 6.660 €. Sin feria no hay viaje</li>
+        <li>150 conversaciones en el stand × 15 % que pasa el filtro = <strong>22,5 contactos buenos</strong></li>
+        <span class="eq">(16.571 + 6.660) ÷ 22,5 = 1.032 €</span>
+      </ul></div>
+    </div>
+
+    <div class="v2 all hasTip tipR">
+      <div class="tagrow"><span class="tag">Van juntas</span><span class="q">?</span></div>
+      <h3>El plan completo</h3>
+      <div class="big">629 €</div>
+      <div class="u">por lead calificado</div>
+      <div class="brk"><span>37.751 € con IVA</span><span>60 leads</span></div>
+      <p>Dentro del benchmark. Es la cifra que importa, porque feria y cenas no son dos
+      decisiones separadas.</p>
+      <div class="tip"><b>Por qué esta es la cifra que vale</b><ul>
+        <li>Toda la inversión: <strong>37.751 €</strong></li>
+        <li>Todos los contactos buenos: 22,5 + 37,5 = <strong>60</strong></li>
+        <li>Separar feria y cenas sería un error de cálculo: la feria es la que trae a la gente a Madrid y hace fácil llenar las mesas</li>
+        <span class="eq">37.751 ÷ 60 = 629 €</span>
+      </ul></div>
+    </div>
+
+  </div>
+
+  <p class="note-p" style="margin-top:22px"><strong>Por qué no hay que separarlas.</strong> La feria
+  trae a gente de toda España a Madrid el miércoles y el jueves, y en modo búsqueda de soluciones.
+  Convocar a una cena el martes por la noche, o el miércoles o el jueves después del recinto, es
+  mucho más fácil cuando la persona ya está en la ciudad y con la agenda liberada. Sin feria las
+  cenas cuestan lo mismo pero cuesta el doble llenarlas.</p>
+</section>
+
+<section class="r" style="animation-delay:.2s">
+  <h2>2 cenas o 3 <i>martes 17, miércoles 18, jueves 19</i></h2>
+  <table>
+    <thead><tr><th>&nbsp;</th><th>2 cenas</th><th>3 cenas</th><th>Diferencia</th></tr></thead>
+    <tbody>
+      <tr><td>Inversión total <small>con IVA</small></td><td>32.911 €</td><td>37.751 €</td><td class="dn">+4.840 €</td></tr>
+      <tr><td>Leads calificados</td><td>47,5</td><td>60</td><td class="up">+12,5</td></tr>
+      <tr class="mark"><td>Costo por lead calificado</td><td>693 €</td><td>629 €</td><td class="up">−64 €</td></tr>
+      <tr><td>Clientes esperados</td><td>2,9</td><td>3,6</td><td class="up">+0,8</td></tr>
+      <tr><td>CAC por cliente</td><td>11.446 €</td><td>10.400 €</td><td class="up">−1.046 €</td></tr>
+      <tr><td>Payback</td><td>23 meses</td><td>21 meses</td><td class="up">−2</td></tr>
+    </tbody>
+  </table>
+  <p class="note-p" style="margin-top:16px"><strong>La tercera cena conviene.</strong> Son 4.000 €
+  marginales sin costo de viaje asociado: Barcelona ya tiene 3 noches reservadas y Chile 5. Y el
+  martes por la noche es la más fácil de convocar, porque la gente ya llegó a Madrid para la feria.</p>
+</section>
+
+<section class="r" style="animation-delay:.25s">
+  <h2>El problema de fondo no es la feria</h2>
+  <div class="pull">Para pagar en 16 meses, el contrato anual español tendría que ser de
+  <b>7.800 €</b>. Estamos en 5.869 €.</div>
+  <div class="two" style="margin-top:26px">
+    <div>
+      <p class="note-p">La brecha se achicó a <strong>33 %</strong> con las cenas a 4.000 €. Antes
+      era 59 %. Subir el ticket un tercio cierra el caso sin tocar un peso del presupuesto.</p>
+      <p class="note-p">No es que la feria sea mala: subió el piso de todos los canales. La cuota
+      de reuniones por SDR cayó 40 % desde 2018 y el reply rate de cold email pasó de 8,5 % en
+      2019 a 3,4 % en 2026.</p>
+    </div>
+    <div class="meter">
+      <div class="mrow"><div class="mtop"><b>ACV actual</b><span>5.869 €</span></div>
+        <div class="track"><i style="--w:75%;background:var(--blush-ink);opacity:.5"></i></div></div>
+      <div class="mrow"><div class="mtop"><b>ACV necesario</b><span>7.800 €</span></div>
+        <div class="track"><i style="--w:100%;background:var(--sage-ink);opacity:.5"></i></div></div>
+      <p class="note-p" style="font-size:13px;margin-top:2px">560 USD/mes tendría que pasar a
+      745 USD/mes.</p>
+    </div>
+  </div>
+</section>
+
+<section class="r" style="animation-delay:.3s">
+  <h2>Los mismos 37.751 € en otro canal <i>pasa el mouse para el detalle</i></h2>
+  <div class="vs3">
+
+    <div class="vc win hasTip">
+      <div class="top"><h3>vs Google Ads España</h3><span class="badge">Gana el plan</span></div>
+      <div class="grid2">
+        <div class="col mine">
+          <div class="who">Nuestro plan<br>feria + 3 cenas</div>
+          <div class="n">60</div>
+          <div class="nl">leads calificados</div>
+          <div class="row2"><em>brutos</em><span>195</span></div>
+          <div class="row2"><em>€/lead</em><span>629 €</span></div>
+        </div>
+        <div class="col alt">
+          <div class="who">Google Ads<br>&nbsp;</div>
+          <div class="n">22</div>
+          <div class="nl">leads calificados</div>
+          <div class="row2"><em>brutos</em><span>343</span></div>
+          <div class="row2"><em>€/lead</em><span>1.693 €</span></div>
+        </div>
+      </div>
+      <div class="tip"><b>Por qué gana el plan</b><ul>
+        <li>Ads se ve barato en lead bruto (60-200 € cada uno) y se cae al calificarlo</li>
+        <li>Un formulario web pasa el filtro de 4 criterios en <strong>5 a 8 %</strong> de los casos, contra 15 % de feria y 83 % de cena</li>
+        <li>Rango completo: 12 a 41 calificados</li>
+        <li><strong>A favor de Ads:</strong> es medible, se apaga mañana y compone con SEO y retargeting</li>
+        <span class="eq">37.751 ÷ 110 € = 343 brutos<br>343 × 6,5 % = 22 calificados</span>
+      </ul></div>
+    </div>
+
+    <div class="vc lose hasTip">
+      <div class="top"><h3>vs Agencia outbound</h3><span class="badge">Gana la agencia</span></div>
+      <div class="grid2">
+        <div class="col mine">
+          <div class="who">Nuestro plan<br>feria + 3 cenas</div>
+          <div class="n">60</div>
+          <div class="nl">leads calificados</div>
+          <div class="row2"><em>brutos</em><span>195</span></div>
+          <div class="row2"><em>€/lead</em><span>629 €</span></div>
+        </div>
+        <div class="col alt">
+          <div class="who">Agencia española<br>pago por reunión</div>
+          <div class="n">84</div>
+          <div class="nl">leads calificados</div>
+          <div class="row2"><em>brutos</em><span>—</span></div>
+          <div class="row2"><em>€/lead</em><span>450 €</span></div>
+        </div>
+      </div>
+      <div class="tip"><b>Por qué gana la agencia, y sus peros</b><ul>
+        <li>En volumen puro gana: 63 a 126 calificados a 300-600 € cada uno</li>
+        <li>Es la alternativa más seria y hay que decirlo en el comité</li>
+        <li><strong>Pero:</strong> esos 37.751 € son 13 a 31 meses de retainer, no una semana de noviembre</li>
+        <li>No da marca, ni prensa, ni prueba de concepto en el mercado</li>
+        <span class="eq">37.751 ÷ 450 € = 84 calificados</span>
+      </ul></div>
+    </div>
+
+    <div class="vc win hasTip tipR">
+      <div class="top"><h3>vs LinkedIn outbound</h3><span class="badge">Gana el plan</span></div>
+      <div class="grid2">
+        <div class="col mine">
+          <div class="who">Nuestro plan<br>feria + 3 cenas</div>
+          <div class="n">60</div>
+          <div class="nl">leads calificados</div>
+          <div class="row2"><em>brutos</em><span>195</span></div>
+          <div class="row2"><em>€/lead</em><span>629 €</span></div>
+        </div>
+        <div class="col alt">
+          <div class="who">LinkedIn outbound<br>&nbsp;</div>
+          <div class="n">44</div>
+          <div class="nl">leads calificados</div>
+          <div class="row2"><em>brutos</em><span>444</span></div>
+          <div class="row2"><em>€/lead</em><span>850 €</span></div>
+        </div>
+      </div>
+      <div class="tip"><b>Gana el plan, pero con matiz</b><ul>
+        <li>Rango 25 a 91 calificados a 420-1.200 €. Con las cenas a 4.000 € el plan le pasa por delante</li>
+        <li><strong>El problema de fondo:</strong> LinkedIn outbound es exactamente lo que Aina y Alfonso ya hacen</li>
+        <li>No es plata que compre leads nuevos, es más presupuesto sobre un canal cuya productividad viene cayendo</li>
+        <li>La tasa de calificación de 8-12 % es estimación propia, no benchmark publicado</li>
+        <span class="eq">37.751 ÷ 85 € = 444 brutos<br>444 × 10 % = 44 calificados</span>
+      </ul></div>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <b>Lectura de las tres</b>
+    <span>Google Ads pierde por goleada y LinkedIn también. La única que gana es la agencia
+    outbound, y gana en volumen pero no en velocidad, ni en marca, ni en prensa.
+    <strong>El plan no es lo más barato por lead, pero es lo único que en cinco días deja 60
+    conversaciones, presencia en el mercado y material para Good Rebels.</strong></span>
+  </div>
+</section>
+
+<section class="r" style="animation-delay:.35s">
+  <h2>Benchmarks de referencia <i>España · datos 2025-2026</i></h2>
+  <table>
+    <thead><tr><th>Canal</th><th>Lead bruto</th><th>Tasa a 4/4</th><th>Lead calificado</th><th>Fuente</th></tr></thead>
+    <tbody>
+      <tr class="ours mark"><td>Cenas privadas <small>nuestro plan</small></td><td>323 €</td><td>83 %</td><td>387 €</td><td><small>Modelo</small></td></tr>
+      <tr><td>Agencia outbound España</td><td>—</td><td>—</td><td>300 – 600 €</td><td><small>NoBuSales 2026</small></td></tr>
+      <tr><td>SDR interno España <small>coste cargado ÷ reuniones reales</small></td><td>—</td><td>—</td><td>550 – 800 €</td><td><small>Bridge Group 2025</small></td></tr>
+      <tr class="ours"><td>Plan completo <small>feria + 3 cenas</small></td><td>194 €</td><td>31 %</td><td>629 €</td><td><small>Modelo</small></td></tr>
+      <tr><td>LinkedIn outbound</td><td>50 – 120 €</td><td>8 – 12 %</td><td>420 – 1.200 €</td><td><small>Stonne 2026 · derivado</small></td></tr>
+      <tr class="ours"><td>Feria sola <small>con viaje</small></td><td>155 €</td><td>15 %</td><td>1.032 €</td><td><small>Modelo</small></td></tr>
+      <tr><td>Google Ads España</td><td>60 – 200 €</td><td>5 – 8 %</td><td>920 – 3.080 €</td><td><small>Stonne 2026 · derivado</small></td></tr>
+      <tr><td>Ferias B2B España <small>referencia del sector</small></td><td>100 – 300 €</td><td>—</td><td>—</td><td><small>Stonne 2026</small></td></tr>
+      <tr><td>SEO y contenido</td><td>30 – 100 €</td><td>—</td><td>—</td><td><small>Stonne 2026</small></td></tr>
+      <tr><td>Cold email</td><td>25 – 70 €</td><td>—</td><td>—</td><td><small>Stonne 2026</small></td></tr>
+    </tbody>
+  </table>
+  <p class="note-p" style="margin-top:16px">La columna de <strong>lead bruto no es comparable entre
+  canales</strong>: un formulario web y una persona con la que cenaste tres horas no son lo mismo.
+  La que decide es la de lead calificado.</p>
+</section>
+
+<section class="r" style="animation-delay:.4s">
+  <h2>Cifras que no hay que citar</h2>
+  <div class="flags">
+    <div class="flag"><b>«81 % son decisores o influyentes»</b>
+      <span>De la presentación del organizador. Dato de CEIR de 2011 reciclado hace 15 años, sin
+      muestra publicada.</span></div>
+    <div class="flag"><b>«75 % de probabilidad de compra»</b>
+      <span>Sin fuente rastreable en ninguna parte. Marketing del organizador.</span></div>
+    <div class="flag"><b>«12.564 asistentes»</b>
+      <span>Es el recinto completo con Accountex. HR Expo sola fueron <strong>3.491 en 2025</strong>
+      y proyecta +4.000 en 2026. El modelo ya usa 4.000.</span></div>
+    <div class="flag"><b>Feria competidora</b>
+      <span>HR Technologies Spain es el 4-5 de noviembre, en IFEMA, misma audiencia. Riesgo de que
+      nos partan el público dos semanas antes.</span></div>
+  </div>
+</section>
+
+<section class="r" style="animation-delay:.45s">
+  <h2>La meta de 10 clientes a marzo 2027 <i>de dónde sale cada uno</i></h2>
+
+  <div class="meter">
+    <div class="mrow">
+      <div class="mtop"><b>Con 2 cenas</b><span>2,9 clientes · 29 %</span></div>
+      <div class="track"><i style="--w:29%"></i></div>
+    </div>
+    <div class="mrow">
+      <div class="mtop"><b>Con 3 cenas</b><span>3,6 clientes · 36 %</span></div>
+      <div class="track"><i style="--w:36%"></i></div>
+    </div>
+    <div class="mrow">
+      <div class="mtop"><b>Todo lo demás que estamos haciendo</b><span>6,4 clientes · 64 %</span></div>
+      <div class="track"><i class="rest" style="--w:64%"></i></div>
+    </div>
+  </div>
+
+  <p class="note-p" style="margin-top:24px"><strong>Con 3 cenas, el viaje a Madrid cubre un tercio
+  de la meta.</strong> Los otros dos tercios salen del resto de las iniciativas que ya están en
+  marcha:</p>
+
+  <div class="srcs">
+    <div class="src">Google Ads<small>Campañas pagadas en España</small></div>
+    <div class="src">Good Rebels<small>Gestión de prensa y medios</small></div>
+    <div class="src">Aina y Alfonso<small>Prospección de los SDR en España</small></div>
+    <div class="src">Campañas de marketing<small>Todo lo que corre en paralelo</small></div>
+    <div class="src">Universidades<small>Convenios y canal académico</small></div>
+    <div class="src">Headhunters<small>Red de partners de selección</small></div>
+  </div>
+
+  <p class="note-p" style="margin-top:22px">La conclusión no es que el plan se quede corto: es que
+  <strong>nunca iba a dar los 10 solo</strong>, y hay que tener claro de dónde sale el resto antes
+  de comprometerse con la meta. Y ojo el calendario: la feria es en noviembre y el ciclo de venta
+  B2B en HR Tech corre entre 3 y 6 meses. Para marzo alcanzan a cerrar solo los más rápidos.</p>
+</section>
+
+<footer>
+  <span>HR_Expo_Madrid_2026_evaluacion.xlsx · hoja FUENTES</span>
+  <span>1 € = 1.000 CLP · ACV 560 USD/mes · cenas 4.000 € × 15 invitados</span>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var doc=document.getElementById('doc'),tg=document.getElementById('tg'),
+      dl=document.getElementById('dl'),stat=document.getElementById('stat'),on=false;
+  var tips=[].slice.call(document.querySelectorAll('.hasTip'));
+
+  /* La animación de entrada convierte cada sección en un contexto de apilado
+     propio, y eso hace que la sección siguiente tape el tooltip. Al terminar
+     la animación quitamos la clase, y además subimos la sección activa. */
+  [].slice.call(document.querySelectorAll('.r')).forEach(function(el){
+    el.addEventListener('animationend',function(){el.classList.remove('r');});
+  });
+  setTimeout(function(){
+    [].slice.call(document.querySelectorAll('.r')).forEach(function(el){
+      el.classList.remove('r');
+    });
+  },2000);
+
+  function raise(el){
+    var s=el.closest('section');
+    if(s) s.classList.add('raised');
+  }
+  function lower(){
+    [].slice.call(document.querySelectorAll('section.raised')).forEach(function(s){
+      if(!s.querySelector('.hasTip.open')) s.classList.remove('raised');
+    });
+  }
+
+  tips.forEach(function(c){
+    c.addEventListener('mouseenter',function(){raise(c);});
+    c.addEventListener('mouseleave',function(){lower();});
+    c.addEventListener('click',function(e){
+      if(on) return;
+      var was=c.classList.contains('open');
+      tips.forEach(function(o){o.classList.remove('open');});
+      if(!was){c.classList.add('open');raise(c);}
+      lower();
+      e.stopPropagation();
+    });
+  });
+  document.addEventListener('click',function(){
+    tips.forEach(function(o){o.classList.remove('open');});
+    lower();
+  });
+
+  tg.addEventListener('click',function(e){
+    e.stopPropagation(); on=!on;
+    doc.setAttribute('contenteditable',on?'true':'false');
+    document.body.classList.toggle('editing',on);
+    tg.classList.toggle('on',on);
+    tg.textContent=on?'Listo':'Editar';
+    stat.textContent=on?'Editando':'Solo lectura';
+    if(on){tips.forEach(function(o){o.classList.remove('open');});doc.focus();}
+  });
+
+  dl.addEventListener('click',function(e){
+    e.stopPropagation();
+    doc.setAttribute('contenteditable','false');
+    document.body.classList.remove('editing');
+    tips.forEach(function(o){o.classList.remove('open');});
+    var html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+    if(on){doc.setAttribute('contenteditable','true');document.body.classList.add('editing');}
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+    a.download='Resumen-HR-Expo-Madrid-editado.html';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    dl.textContent='Descargado ✓';
+    setTimeout(function(){dl.textContent='Descargar con mis cambios';},2200);
+  });
+})();
+</script>
+</body>
+</html>
